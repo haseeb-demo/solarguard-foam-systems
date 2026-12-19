@@ -1,0 +1,116 @@
+{
+  "longitude": -119.74693579999999,
+  "input_id": "59fd4812-860f-4b5d-a6ff-8f8dd8e820fe",
+  "link": "https://www.google.com/maps/place/Solarguard+Foam+Systems/data=!4m7!3m6!1s0x809442deb7fabd03:0xd8e42654ec759764!8m2!3d36.8613199!4d-119.7469358!16s%2Fg%2F1tk8nvfr!19sChIJA736t95ClIARZJd17FQm5Ng?authuser=0&hl=en&g_ep=EgoyMDI2MTIxNi4wIJJjKgBIAVAD&rclk=1",
+  "cid": "15628658753068701540",
+  "title": "Solarguard Foam Systems",
+  "categories": [
+    "Roofing contractor"
+  ],
+  "category": "Roofing contractor",
+  "address": "2033 E Vermont Ave, Fresno, CA 93720",
+  "open_hours": {
+    "Friday": [
+      "Open 24 hours"
+    ],
+    "Monday": [
+      "Open 24 hours"
+    ],
+    "Saturday": [
+      "Open 24 hours"
+    ],
+    "Sunday": [
+      "Open 24 hours"
+    ],
+    "Thursday": [
+      "Open 24 hours"
+    ],
+    "Tuesday": [
+      "Open 24 hours"
+    ],
+    "Wednesday": [
+      "Open 24 hours"
+    ]
+  },
+  "popular_times": {},
+  "web_site": "",
+  "phone": "(559) 624-1386",
+  "plus_code": "V763+G6 Fresno, California",
+  "review_count": 1,
+  "review_rating": 5,
+  "reviews_per_rating": {
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 1
+  },
+  "latitude": 36.8613199,
+  "longtitude": -119.74693579999999,
+  "status": "",
+  "description": "",
+  "reviews_link": "",
+  "thumbnail": "https://streetviewpixels-pa.googleapis.com/v1/thumbnail?panoid=pqH0MZLs7Gw5zGaQ35bmJQ&cb_client=search.gws-prod.grass&w=408&h=240&yaw=160.81068&pitch=0&thumbfov=100",
+  "timezone": "America/Los_Angeles",
+  "price_range": "",
+  "data_id": "0x809442deb7fabd03:0xd8e42654ec759764",
+  "street_view_url": "",
+  "place_id": "ChIJA736t95ClIARZJd17FQm5Ng",
+  "images": [],
+  "reservations": null,
+  "order_online": null,
+  "menu": {
+    "link": "",
+    "source": ""
+  },
+  "owner": {
+    "id": "",
+    "name": "Solarguard Foam Systems (Owner)",
+    "link": ""
+  },
+  "complete_address": {
+    "borough": "",
+    "street": "2033 E Vermont Ave",
+    "city": "Fresno",
+    "postal_code": "93720",
+    "state": "California",
+    "country": "US"
+  },
+  "credit_cards_accepted": null,
+  "about": [
+    {
+      "id": "accessibility",
+      "name": "Accessibility",
+      "options": [
+        {
+          "name": "Wheelchair accessible parking lot",
+          "enabled": true
+        }
+      ]
+    }
+  ],
+  "user_reviews": [
+    {
+      "Name": "Mike King",
+      "ProfilePicture": "https://lh3.googleusercontent.com/a/ACg8ocJ34ULMlN3U-cx6JYcn6u7wgWQWnCGR73fzi8mVN9Zw5cyaHg=s120-c-rp-mo-ba12-br100",
+      "Rating": 5,
+      "Description": "great place",
+      "Images": null,
+      "When": "8 years ago",
+      "review_id": "ChdDSUhNMG9nS0VJQ0FnSURBb29Yb2xRRRAB",
+      "source": "Google",
+      "rating_scale": 5,
+      "rating_float": 5,
+      "author_url": "https://www.google.com/maps/contrib/117486995065873922344/reviews?hl=en-US",
+      "posted_at_unix_micros": 1524455346184000,
+      "updated_at_unix_micros": 1524455354260000,
+      "language": "en",
+      "translated_lang": "",
+      "text_original": "great place",
+      "text_translated": "",
+      "published_at": "2018-04-23T03:49:06.184Z"
+    }
+  ],
+  "user_reviews_extended": null,
+  "emails": null
+}
