@@ -1,101 +1,35 @@
 <script setup lang="ts">
 /**
- * Solarguard Foam Systems - Professional Landing Page
- * Built with Nuxt 4, Nuxt UI, and Tailwind CSS v4.
+ * Solarguard Foam Systems - Landing Page
+ * Professionally crafted for a Roofing Contractor in Fresno, CA.
  */
 
 definePageMeta({
   colorMode: 'light'
 })
 
-// --- Data Fetching ---
+// Data Fetching
 const { data: live } = await useFetch('/api/info.json', {
   default: () => null
 })
 
-// Single source of truth for business data
-const b = computed(() => live.value)
+// Fallback logic for business data
+const b = computed(() => live.value || null)
 
-// --- Helper Functions ---
-function cleanString(value: unknown): string {
-  if (typeof value !== 'string') return ''
-  const result = value.trim().replace(/\s+/g, ' ')
-  return (!result || result.toLowerCase() === 'n/a') ? '' : result
-}
-
-function safeArray<T>(value: unknown): T[] {
-  return Array.isArray(value) ? value as T[] : []
-}
-
-function safeNumber(value: unknown): number | null {
-  if (value === null || value === undefined || value === '') return null
-  const number = Number(value)
-  return Number.isFinite(number) ? number : null
-}
-
-// --- Computed Properties ---
-const businessName = computed(() => cleanString(b.value?.title) || 'Solarguard Foam Systems')
-const businessCategory = computed(() => cleanString(b.value?.category) || 'Roofing Contractor')
-const phoneRaw = computed(() => cleanString(b.value?.phone))
-const phoneFormatted = computed(() => phoneRaw.value.replace(/\D/g, ''))
-const fullAddress = computed(() => cleanString(b.value?.address))
-const city = computed(() => cleanString(b.value?.complete_address?.city) || 'Fresno')
-
-// Ratings
-const rating = computed(() => safeNumber(b.value?.review_rating) || 5)
-const reviewCount = computed(() => safeNumber(b.value?.review_count) || 0)
-
-// Reviews Processing
-const allReviews = computed(() => {
-  const primary = safeArray<any>(b.value?.user_reviews)
-  const extended = safeArray<any>(b.value?.user_reviews_extended)
-  const merged = [...primary, ...extended]
-  
-  // Deduplicate and filter for text content
-  const seen = new Set()
-  return merged.filter(r => {
-    if (!r || seen.has(r.review_id)) return false
-    seen.add(r.review_id)
-    return cleanString(r.text_original || r.Description || r.text_translated)
-  }).slice(0, 6)
-})
-
-// Today's Hours (Client side only)
-const today = ref<string | null>(null)
-const isMounted = ref(false)
-
-onMounted(() => {
-  isMounted.ref = true
-  const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
-  today.value = days[new Date().getDay()]
-})
-
-const openingHours = computed(() => {
-  const hours = b.value?.open_hours
-  if (!hours || typeof hours !== 'object') return null
-  return hours
-})
-
-// --- SEO & Meta ---
-const seoTitle = `${businessName.value} | ${businessCategory.value} in ${city.value}`
-const seoDesc = `Expert ${businessCategory.value} in ${city.value}. Solarguard Foam Systems provides high-quality roofing solutions with energy-efficient foam technology. Open 24/7 for your roofing needs.`
+// SEO & Metadata
+const businessName = computed(() => b.value?.title || 'Solarguard Foam Systems')
+const businessCategory = computed(() => b.value?.category || 'Roofing Contractor')
+const businessCity = computed(() => b.value?.complete_address?.city || 'Fresno')
+const businessPhone = computed(() => b.value?.phone || '')
+const businessEmail = computed(() => b.value?.emails?.[0] || '')
 
 useSeoMeta({
-  title: seoTitle,
-  description: seoDesc,
-  ogTitle: seoTitle,
-  ogDescription: seoDesc,
+  title: `${businessName.value} | Expert ${businessCategory.value} in ${businessCity.value}`,
+  description: `Solarguard Foam Systems provides professional spray foam roofing and roofing contractor services in ${businessCity.value}, CA. Available 24/7 for your roofing needs.`,
+  ogTitle: `${businessName.value} - Professional Roofing Solutions`,
+  ogDescription: `High-quality spray foam roofing and contracting services in ${businessCity.value}. Trust the experts at Solarguard Foam Systems.`,
   ogType: 'website',
-  twitterCard: 'summary_large_image',
-  twitterTitle: seoTitle,
-  twitterDescription: seoDesc
-})
-
-useHead({
-  htmlAttrs: {
-    lang: 'en',
-    class: 'scroll-smooth'
-  }
+  twitterCard: 'summary_large_image'
 })
 
 // Mandatory OG Image Declarations
@@ -119,7 +53,7 @@ defineOgImage(
   }
 )
 
-// --- Structured Data ---
+// Schema.org Structured Data
 useSchemaOrg([
   defineLocalBusiness({
     name: businessName.value,
@@ -134,27 +68,33 @@ useSchemaOrg([
       latitude: b.value?.latitude,
       longitude: b.value?.longitude || b.value?.longtitude
     },
-    telephone: phoneRaw.value,
-    image: [b.value?.thumbnail].filter(Boolean) as string[],
+    telephone: businessPhone.value,
+    url: b.value?.web_site,
+    image: b.value?.thumbnail,
     openingHoursSpecification: [
-      { dayOfWeek: 'Monday', opens: '00:00', closes: '23:59' },
-      { dayOfWeek: 'Tuesday', opens: '00:00', closes: '23:59' },
-      { dayOfWeek: 'Wednesday', opens: '00:00', closes: '23:59' },
-      { dayOfWeek: 'Thursday', opens: '00:00', closes: '23:59' },
-      { dayOfWeek: 'Friday', opens: '00:00', closes: '23:59' },
-      { dayOfWeek: 'Saturday', opens: '00:00', closes: '23:59' },
-      { dayOfWeek: 'Sunday', opens: '00:00', closes: '23:59' }
-    ]
+      { dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], opens: '00:00', closes: '23:59' }
+    ],
+    aggregateRating: b.value?.review_rating ? {
+      ratingValue: b.value?.review_rating,
+      reviewCount: b.value?.review_count
+    } : undefined
   })
 ])
 
-// --- Navigation State ---
-const mobileMenuOpen = ref(false)
-const toggleMobileMenu = () => mobileMenuOpen.value = !mobileMenuOpen.value
-const closeMobileMenu = () => mobileMenuOpen.value = false
+// --- State & Logic ---
 
-// --- Contact Form State ---
-const form = reactive({
+const isMenuOpen = ref(false)
+const today = ref<string | null>(null)
+const currentYear = new Date().getFullYear()
+
+onMounted(() => {
+  const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+  today.value = days[new Date().getDay()]
+})
+
+// Form Handling
+const formStatus = ref<'idle' | 'sending' | 'success' | 'error'>('idle')
+const formData = reactive({
   name: '',
   email: '',
   phone: '',
@@ -162,189 +102,465 @@ const form = reactive({
   website: '' // Honeypot
 })
 
-const formStatus = ref<'idle' | 'sending' | 'success' | 'error'>('idle')
-const formMessage = ref('')
-
-const handleContactSubmit = () => {
-  if (formStatus.value === 'sending') return
-  
-  // Honeypot check
-  if (form.website) {
+const submitForm = () => {
+  if (formData.website) {
     formStatus.value = 'success'
     return
   }
 
-  // Basic validation
-  if (!form.name.trim() || !form.email.trim() || !form.message.trim()) {
-    formStatus.value = 'error'
-    formMessage.value = 'Please fill in all required fields.'
-    return
-  }
+  if (!formData.name || !formData.email || !formData.message) return
 
   formStatus.value = 'sending'
-
-  // Construct mailto
-  const subject = encodeURIComponent(`Enquiry from ${form.name} via website`)
+  
+  const subject = encodeURIComponent(`Enquiry from ${formData.name} via website`)
   const body = encodeURIComponent(
-    `Name: ${form.name}\n` +
-    `Email: ${form.email}\n` +
-    `Phone: ${form.phone || 'Not provided'}\n\n` +
-    `Message:\n${form.message}`
+    `Name: ${formData.name}\n` +
+    `Email: ${formData.email}\n` +
+    `Phone: ${formData.phone || 'Not provided'}\n\n` +
+    `Message:\n${formData.message}`
   )
   
-  // Using a fallback or specific business email if available, else just a generic instruction
-  const emailRecipient = 'contact@solarguardfoam.com' // Ideal case or placeholder
-  const mailtoUrl = `mailto:${emailRecipient}?subject=${subject}&body=${body}`
-
+  const mailtoUrl = `mailto:${businessEmail.value || 'info@solarguardfoam.com'}?subject=${subject}&body=${body}`
+  
   window.location.href = mailtoUrl
   
   setTimeout(() => {
     formStatus.value = 'success'
-    formMessage.value = "Your email application should have opened. If it didn't, please contact us directly."
-  }, 500)
+  }, 1000)
 }
 
-// --- UI Utilities ---
-const navLinks = [
-  { label: 'Services', href: '#services' },
-  { label: 'About', href: '#about' },
-  { label: 'Gallery', href: '#gallery', condition: () => (b.value?.images?.length || 0) > 0 || b.value?.thumbnail },
-  { label: 'Reviews', href: '#reviews', condition: () => allReviews.value.length > 0 },
-  { label: 'Contact', href: '#contact' }
-].filter(l => !l.condition || l.condition())
+// Helpers
+const formatPhoneNumber = (phone: string) => phone.replace(/\D/g, '')
+const scrollTo = (id: string) => {
+  isMenuOpen.value = false
+  const el = document.getElementById(id)
+  if (el) el.scrollIntoView({ behavior: 'smooth' })
+}
 
 // Image handling
-const handleImgError = (e: Event) => {
-  const img = e.target as HTMLImageElement
-  img.style.display = 'none'
+const heroImage = 'https://images.unsplash.com/photo-1635424710928-0544e8512eae?auto=format&fit=crop&q=80&w=1600'
+const serviceImage = 'https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&q=80&w=800'
+
+const galleryImages = computed(() => {
+  const imgs = []
+  if (b.value?.thumbnail) imgs.push({ url: b.value.thumbnail, alt: 'Business Location', source: 'actual' })
+  if (Array.isArray(b.value?.images)) {
+    b.value.images.slice(0, 4).forEach(url => imgs.push({ url, alt: 'Solarguard Foam Systems Project', source: 'actual' }))
+  }
+  // Fallback/Illustrative items to fill gallery
+  imgs.push({ url: serviceImage, alt: 'Roofing Services Illustration', source: 'illustrative' })
+  imgs.push({ url: 'https://images.unsplash.com/photo-1581094794329-c8112a89af12?auto=format&fit=crop&q=80&w=800', alt: 'Energy Efficient Insulation', source: 'illustrative' })
+  return imgs.slice(0, 6)
+})
+
+const reviews = computed(() => {
+  const list = [...(Array.isArray(b.value?.user_reviews) ? b.value.user_reviews : [])]
+  return list.filter(r => r?.Description || r?.text_original).slice(0, 6)
+})
+
+const faqs = [
+  {
+    q: "What are your operating hours?",
+    a: `Solarguard Foam Systems is proud to offer 24/7 roofing services in ${businessCity.value}. We are always available for emergencies and standard contracting needs.`
+  },
+  {
+    q: "Do you specialize in spray foam roofing?",
+    a: "Yes, we are foam systems specialists. Spray foam roofing provides superior insulation, leak protection, and energy efficiency for both residential and commercial properties."
+  },
+  {
+    q: "Where is Solarguard Foam Systems located?",
+    a: `We are located at ${b.value?.address || 'Fresno, California'}, serving the greater Fresno area and surrounding neighborhoods.`
+  },
+  {
+    q: "How can I get a quote for my roofing project?",
+    a: "You can call us directly at (559) 624-1386 or use our contact form to send an enquiry. Since we are open 24 hours, we can respond to your request promptly."
+  }
+]
+
+const navLinks = [
+  { label: 'About', href: '#about' },
+  { label: 'Services', href: '#services' },
+  { label: 'Reviews', href: '#reviews' },
+  { label: 'Location', href: '#location' },
+  { label: 'Contact', href: '#contact' }
+]
+
+// Colors defined as CSS variables
+const brandStyles = {
+  '--brand': '#2563eb',
+  '--brand-dark': '#1d4ed8',
+  '--brand-soft': '#eff6ff',
+  '--brand-ink': '#1e40af'
 }
 </script>
 
 <template>
-  <div class="min-h-screen bg-white text-slate-900 selection:bg-amber-100 selection:text-amber-900" 
-       style="--brand: #f59e0b; --brand-dark: #d97706; --brand-soft: #fef3c7; --brand-ink: #92400e;">
-    
-    <!-- Accessibility: Skip to Content -->
-    <a href="#main-content" class="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 z-50 bg-white px-4 py-2 shadow-lg rounded-md border border-slate-200">
+  <div class="min-h-dvh font-sans text-neutral-900 bg-white" :style="brandStyles">
+    <!-- Skip Link -->
+    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 bg-(--brand) text-white px-4 py-2 rounded-md z-50">
       Skip to content
     </a>
 
-    <!-- 1. Header -->
-    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-sm border-b border-slate-100">
-      <nav class="container mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between">
-        <a href="#" class="flex items-center gap-2 group">
-          <div class="size-10 bg-(--brand) rounded-lg flex items-center justify-center text-white shadow-sm group-hover:rotate-3 transition-transform">
-            <UIcon name="i-lucide-shield-check" class="size-6" />
+    <!-- Header -->
+    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-neutral-100 transition-shadow duration-300">
+      <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-16 md:h-20">
+        <!-- Logo -->
+        <div class="flex items-center gap-2">
+          <div class="bg-(--brand) p-1.5 rounded-lg">
+            <UIcon name="i-lucide-shield-check" class="size-6 text-white" aria-hidden="true" />
           </div>
-          <span class="font-bold text-xl tracking-tight">{{ businessName }}</span>
-        </a>
+          <span class="font-bold text-xl tracking-tight text-neutral-900">{{ businessName }}</span>
+        </div>
 
         <!-- Desktop Nav -->
         <div class="hidden md:flex items-center gap-8">
-          <a v-for="link in navLinks" :key="link.href" :href="link.href" 
-             class="text-sm font-medium text-slate-600 hover:text-(--brand-ink) transition-colors">
+          <a v-for="link in navLinks" :key="link.href" :href="link.href" @click.prevent="scrollTo(link.href.substring(1))" class="text-sm font-medium text-neutral-600 hover:text-(--brand-ink) transition-colors">
             {{ link.label }}
           </a>
-          <UButton v-if="phoneRaw" :to="`tel:${phoneFormatted}`" size="lg" color="amber" class="rounded-full font-bold">
-            <template #leading>
-              <UIcon name="i-lucide-phone" />
-            </template>
-            {{ phoneRaw }}
+          <UButton 
+            v-if="businessPhone"
+            :href="`tel:${formatPhoneNumber(businessPhone)}`"
+            variant="solid"
+            size="md"
+            class="bg-(--brand) hover:bg-(--brand-dark) transition-colors px-6 shadow-sm"
+          >
+            Call Now
           </UButton>
         </div>
 
-        <!-- Mobile Nav Toggle -->
-        <button @click="toggleMobileMenu" class="md:hidden p-2 text-slate-600" aria-label="Toggle menu" :aria-expanded="mobileMenuOpen">
-          <UIcon :name="mobileMenuOpen ? 'i-lucide-x' : 'i-lucide-menu'" class="size-7" />
+        <!-- Mobile Menu Toggle -->
+        <button 
+          class="md:hidden p-2 text-neutral-600 hover:bg-neutral-50 rounded-md focus:outline-hidden focus:ring-2 focus:ring-(--brand) transition-colors"
+          @click="isMenuOpen = !isMenuOpen"
+          aria-label="Toggle menu"
+          :aria-expanded="isMenuOpen"
+        >
+          <UIcon :name="isMenuOpen ? 'i-lucide-x' : 'i-lucide-menu'" class="size-6" />
         </button>
       </nav>
 
-      <!-- Mobile Menu Overlay -->
-      <Transition
-        enter-active-class="transition duration-200 ease-out"
-        enter-from-class="opacity-0 translate-y-1"
+      <!-- Mobile Nav Overlay -->
+      <transition 
+        enter-active-class="transition duration-200 ease-out" 
+        enter-from-class="opacity-0 -translate-y-4" 
         enter-to-class="opacity-100 translate-y-0"
-        leave-active-class="transition duration-150 ease-in"
-        leave-from-class="opacity-100 translate-y-0"
-        leave-to-class="opacity-0 translate-y-1"
+        leave-active-class="transition duration-150 ease-in" 
+        leave-from-class="opacity-100 translate-y-0" 
+        leave-to-class="opacity-0 -translate-y-4"
       >
-        <div v-if="mobileMenuOpen" class="absolute top-full left-0 w-full bg-white border-b border-slate-100 shadow-xl py-6 px-4 flex flex-col gap-4 md:hidden">
-          <a v-for="link in navLinks" :key="link.href" :href="link.href" @click="closeMobileMenu"
-             class="text-lg font-semibold text-slate-800 p-2">
-            {{ link.label }}
-          </a>
-          <div class="pt-4 border-t border-slate-50 flex flex-col gap-3">
-            <UButton v-if="phoneRaw" :to="`tel:${phoneFormatted}`" block size="xl" color="amber" class="font-bold">
-              Call {{ phoneRaw }}
-            </UButton>
-            <UButton v-if="fullAddress" :to="`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(fullAddress)}`" target="_blank" block variant="outline" size="xl">
-              Get Directions
+        <div v-if="isMenuOpen" class="md:hidden absolute top-full left-0 right-0 bg-white border-b border-neutral-100 shadow-xl overflow-hidden">
+          <div class="px-4 py-6 space-y-4 flex flex-col items-center text-center">
+            <a 
+              v-for="link in navLinks" 
+              :key="link.href" 
+              :href="link.href" 
+              @click.prevent="scrollTo(link.href.substring(1))" 
+              class="text-lg font-medium text-neutral-700 w-full py-2 hover:bg-neutral-50 rounded-lg transition-colors"
+            >
+              {{ link.label }}
+            </a>
+            <UButton 
+              v-if="businessPhone"
+              :href="`tel:${formatPhoneNumber(businessPhone)}`"
+              block
+              size="lg"
+              class="bg-(--brand) hover:bg-(--brand-dark) mt-2"
+            >
+              <UIcon name="i-lucide-phone" class="mr-2" />
+              Call (559) 624-1386
             </UButton>
           </div>
         </div>
-      </Transition>
+      </transition>
     </header>
 
-    <main id="main-content">
-      <!-- 2. Hero Section -->
-      <section class="relative overflow-hidden pt-12 pb-20 lg:pt-24 lg:pb-32">
-        <div class="container mx-auto px-4 sm:px-6 grid lg:grid-cols-2 gap-12 items-center">
-          <div class="relative z-10 text-center lg:text-left">
-            <UBadge v-if="businessCategory" variant="soft" color="amber" class="mb-4 px-3 py-1 rounded-full text-sm font-bold uppercase tracking-wider">
-              {{ businessCategory }}
+    <main id="main">
+      <!-- Hero Section -->
+      <section class="relative min-h-[85vh] flex items-center bg-neutral-900 overflow-hidden">
+        <!-- Background Image -->
+        <div class="absolute inset-0 z-0">
+          <img 
+            :src="heroImage" 
+            alt="Spray foam roofing expert application" 
+            class="w-full h-full object-cover opacity-40"
+            fetchpriority="high"
+            loading="eager"
+            decoding="async"
+            referrerpolicy="no-referrer"
+          />
+          <div class="absolute inset-0 bg-linear-to-t from-neutral-900 via-neutral-900/60 to-transparent"></div>
+        </div>
+
+        <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center md:text-left">
+          <div class="max-w-2xl">
+            <UBadge 
+              variant="subtle" 
+              class="mb-6 bg-white/10 text-white border-white/20 backdrop-blur-xs px-3 py-1 text-sm font-semibold rounded-full uppercase tracking-widest"
+            >
+              {{ businessCategory }} in {{ businessCity }}
             </UBadge>
-            <h1 class="text-4xl sm:text-5xl lg:text-7xl font-black text-slate-900 leading-tight mb-6 text-balance">
-              Premium Roofing Systems <span class="text-(--brand-ink)">Built to Last</span>
+            <h1 class="text-4xl md:text-6xl lg:text-7xl font-extrabold text-white mb-6 leading-tight text-balance">
+              {{ businessName }}
             </h1>
-            <p class="text-lg sm:text-xl text-slate-600 mb-10 text-pretty max-w-2xl mx-auto lg:mx-0">
-              Serving {{ city }} with innovative foam roofing technology. We provide energy-efficient, durable, and seamless roofing solutions for residential and commercial properties.
+            <p class="text-xl md:text-2xl text-neutral-300 mb-10 leading-relaxed text-pretty">
+              Durable, energy-efficient spray foam roofing solutions for Fresno homes and businesses. Protection that lasts, available 24/7.
             </p>
-            
-            <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
-              <UButton size="xl" color="amber" class="px-8 py-4 rounded-xl text-lg font-bold shadow-lg shadow-amber-200" href="#contact">
-                Get a Free Quote
+            <div class="flex flex-col sm:flex-row gap-4 justify-center md:justify-start">
+              <UButton 
+                @click="scrollTo('contact')"
+                size="xl" 
+                class="bg-(--brand) hover:bg-(--brand-dark) text-white px-8 py-4 font-bold shadow-lg shadow-(--brand)/20"
+              >
+                Request a Quote
               </UButton>
-              <UButton v-if="phoneRaw" :to="`tel:${phoneFormatted}`" size="xl" variant="ghost" class="px-8 py-4 text-lg font-bold">
-                <template #leading>
-                  <UIcon name="i-lucide-phone-call" />
-                </template>
-                Call Now
+              <UButton 
+                v-if="businessPhone"
+                :href="`tel:${formatPhoneNumber(businessPhone)}`"
+                size="xl" 
+                variant="outline"
+                class="border-white text-white hover:bg-white hover:text-neutral-900 transition-all px-8 py-4 font-bold"
+              >
+                <UIcon name="i-lucide-phone" class="mr-2" />
+                (559) 624-1386
               </UButton>
             </div>
 
-            <div v-if="reviewCount > 0" class="mt-10 flex items-center justify-center lg:justify-start gap-4">
-              <div class="flex gap-0.5">
-                <UIcon v-for="i in 5" :key="i" name="i-lucide-star" 
-                       :class="['size-5', i <= rating ? 'text-amber-400 fill-amber-400' : 'text-slate-200']" />
+            <!-- Hero Stats -->
+            <div class="mt-12 flex flex-wrap justify-center md:justify-start gap-8 border-t border-white/10 pt-8">
+              <div class="flex items-center gap-3">
+                <div class="text-yellow-400 flex">
+                  <UIcon v-for="i in 5" :key="i" name="i-lucide-star" class="size-5 fill-current" />
+                </div>
+                <span class="text-white font-medium">5.0 Star Rating</span>
               </div>
-              <p class="text-sm font-medium text-slate-500">
-                <span class="text-slate-900 font-bold">{{ rating }}/5</span> based on {{ reviewCount }} customer reviews
-              </p>
+              <div class="flex items-center gap-3">
+                <UIcon name="i-lucide-clock" class="size-5 text-(--brand)" />
+                <span class="text-white font-medium">Open 24 Hours</span>
+              </div>
             </div>
           </div>
+        </div>
+      </section>
 
-          <div class="relative group">
-            <div class="absolute -inset-4 bg-amber-100 rounded-[2rem] -rotate-2 group-hover:rotate-0 transition-transform duration-500"></div>
-            <div class="relative aspect-video lg:aspect-square overflow-hidden rounded-[1.5rem] shadow-2xl bg-slate-100">
-              <!-- Using high-quality unsplash for representative roofing work if local images are sparse -->
+      <!-- Highlights / Trusted Section -->
+      <section class="py-12 bg-(--brand-soft)">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
+            <div v-if="b?.review_rating" class="p-4">
+              <div class="text-3xl font-bold text-(--brand-ink) mb-1">5.0</div>
+              <div class="text-sm text-neutral-600 font-medium uppercase tracking-wide">Google Rating</div>
+            </div>
+            <div class="p-4">
+              <div class="text-3xl font-bold text-(--brand-ink) mb-1">24/7</div>
+              <div class="text-sm text-neutral-600 font-medium uppercase tracking-wide">Emergency Support</div>
+            </div>
+            <div class="p-4">
+              <div class="text-3xl font-bold text-(--brand-ink) mb-1">Fresno</div>
+              <div class="text-sm text-neutral-600 font-medium uppercase tracking-wide">Locally Owned</div>
+            </div>
+            <div class="p-4">
+              <div class="text-3xl font-bold text-(--brand-ink) mb-1">Expert</div>
+              <div class="text-sm text-neutral-600 font-medium uppercase tracking-wide">Foam Specialists</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- About Section -->
+      <section id="about" class="py-24 scroll-mt-24">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="grid md:grid-cols-2 gap-16 items-center">
+            <div class="relative">
+              <div class="aspect-square rounded-2xl overflow-hidden shadow-2xl">
+                <img 
+                  :src="serviceImage" 
+                  alt="Quality roofing work by Solarguard Foam Systems" 
+                  class="w-full h-full object-cover"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
+              <div class="absolute -bottom-8 -right-8 bg-white p-8 rounded-2xl shadow-xl hidden lg:block max-w-xs">
+                <UIcon name="i-lucide-quote" class="size-8 text-(--brand) mb-4 opacity-20" />
+                <p class="text-neutral-700 italic font-medium leading-relaxed">
+                  "Great place"
+                </p>
+                <p class="mt-4 text-sm font-bold text-neutral-900">— Mike King, Verified Customer</p>
+              </div>
+            </div>
+            <div>
+              <h2 class="text-sm font-bold text-(--brand-ink) uppercase tracking-widest mb-4">About the Company</h2>
+              <h3 class="text-3xl md:text-4xl font-bold mb-8 leading-tight">Your Trusted Spray Foam Roofing Experts in Fresno</h3>
+              <div class="prose prose-lg text-neutral-600">
+                <p class="mb-6 leading-relaxed">
+                  Solarguard Foam Systems specializes in high-performance spray foam roofing solutions tailored for the California climate. With our 24/7 availability, we provide consistent, reliable service whenever your roofing needs arise.
+                </p>
+                <p class="mb-8 leading-relaxed">
+                  Our foam systems offer more than just a roof; they provide a seamless, waterproof barrier that significantly reduces energy costs and extends the life of your structure. We are proud to be a locally trusted contractor in Fresno, dedicated to quality and customer satisfaction.
+                </p>
+              </div>
+              <ul class="space-y-4 mb-10">
+                <li v-for="feature in ['24/7 Availability', 'Energy Efficient Solutions', 'Seamless Waterproof Protection', 'Wheelchair Accessible Parking Lot']" :key="feature" class="flex items-center gap-3">
+                  <div class="bg-(--brand-soft) p-1 rounded-full">
+                    <UIcon name="i-lucide-check" class="size-5 text-(--brand-ink)" />
+                  </div>
+                  <span class="font-medium text-neutral-800">{{ feature }}</span>
+                </li>
+              </ul>
+              <UButton 
+                @click="scrollTo('contact')" 
+                size="lg" 
+                class="bg-(--brand) hover:bg-(--brand-dark) px-8"
+              >
+                Learn More
+              </UButton>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Services Section -->
+      <section id="services" class="py-24 bg-neutral-50 scroll-mt-24">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="text-center max-w-3xl mx-auto mb-16">
+            <h2 class="text-sm font-bold text-(--brand-ink) uppercase tracking-widest mb-4">Our Services</h2>
+            <h3 class="text-3xl md:text-4xl font-bold mb-6">Comprehensive Roofing Solutions</h3>
+            <p class="text-lg text-neutral-600">We offer specialized services to ensure your property is protected and energy-efficient year-round.</p>
+          </div>
+
+          <div class="grid md:grid-cols-3 gap-8">
+            <div class="bg-white p-8 rounded-2xl shadow-xs border border-neutral-100 hover:shadow-md transition-shadow">
+              <div class="w-14 h-14 bg-(--brand-soft) rounded-xl flex items-center justify-center mb-6">
+                <UIcon name="i-lucide-layers" class="size-8 text-(--brand-ink)" />
+              </div>
+              <h4 class="text-xl font-bold mb-4">Spray Foam Roofing</h4>
+              <p class="text-neutral-600 leading-relaxed">Seamless application providing thermal insulation and ultimate leak protection for flat and low-slope roofs.</p>
+            </div>
+            <div class="bg-white p-8 rounded-2xl shadow-xs border border-neutral-100 hover:shadow-md transition-shadow">
+              <div class="w-14 h-14 bg-(--brand-soft) rounded-xl flex items-center justify-center mb-6">
+                <UIcon name="i-lucide-home" class="size-8 text-(--brand-ink)" />
+              </div>
+              <h4 class="text-xl font-bold mb-4">Contracting Services</h4>
+              <p class="text-neutral-600 leading-relaxed">Professional roofing contractor services for residential and commercial properties across Fresno, CA.</p>
+            </div>
+            <div class="bg-white p-8 rounded-2xl shadow-xs border border-neutral-100 hover:shadow-md transition-shadow">
+              <div class="w-14 h-14 bg-(--brand-soft) rounded-xl flex items-center justify-center mb-6">
+                <UIcon name="i-lucide-zap" class="size-8 text-(--brand-ink)" />
+              </div>
+              <h4 class="text-xl font-bold mb-4">Energy Audits</h4>
+              <p class="text-neutral-600 leading-relaxed">Specialized evaluations to see how our foam systems can drastically lower your monthly cooling and heating costs.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Gallery Section -->
+      <section v-if="galleryImages.length >= 3" class="py-24 bg-white overflow-hidden">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="flex flex-col md:flex-row items-end justify-between mb-12 gap-6">
+            <div class="max-w-2xl">
+              <h2 class="text-sm font-bold text-(--brand-ink) uppercase tracking-widest mb-4">Gallery</h2>
+              <h3 class="text-3xl md:text-4xl font-bold">Our Work & Facility</h3>
+            </div>
+            <div class="hidden md:block">
+              <span class="text-sm text-neutral-500 italic">Showing projects and facilities in Fresno</span>
+            </div>
+          </div>
+          
+          <div class="grid grid-cols-2 md:grid-cols-3 gap-4 md:gap-6">
+            <div v-for="(img, idx) in galleryImages" :key="idx" 
+              class="relative rounded-xl overflow-hidden group aspect-video md:aspect-square"
+              :class="idx === 0 ? 'col-span-2 row-span-1 md:row-span-2 md:aspect-auto' : ''"
+            >
               <img 
-                src="https://images.unsplash.com/photo-1635424710928-0544e8512eea?auto=format&fit=crop&q=80&w=1200" 
-                :alt="`Professional roofing work in ${city}`"
-                class="w-full h-full object-cover"
-                loading="eager"
-                fetchpriority="high"
+                :src="img.url" 
+                :alt="img.alt" 
+                class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                loading="lazy"
                 decoding="async"
                 referrerpolicy="no-referrer"
               />
-              <div class="absolute bottom-6 left-6 right-6 p-6 bg-white/90 backdrop-blur shadow-lg rounded-xl border border-white/20">
-                <div class="flex items-center gap-4">
-                  <div class="size-12 rounded-full bg-green-500 flex items-center justify-center text-white shrink-0">
-                    <UIcon name="i-lucide-clock" class="size-6" />
-                  </div>
-                  <div>
-                    <p class="font-bold text-slate-900">Available 24/7</p>
-                    <p class="text-xs text-slate-500 uppercase font-bold tracking-tight">Emergency Roofing Assistance</p>
-                  </div>
+              <div v-if="img.source === 'illustrative'" class="absolute top-4 left-4">
+                <span class="bg-black/50 backdrop-blur-md text-white text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full">Illustrative</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Reviews Section -->
+      <section id="reviews" class="py-24 bg-(--brand-soft) scroll-mt-24">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="text-center mb-16">
+            <h2 class="text-sm font-bold text-(--brand-ink) uppercase tracking-widest mb-4">Testimonials</h2>
+            <h3 class="text-3xl md:text-4xl font-bold mb-4">Trusted by Fresno Locals</h3>
+            <div v-if="b?.review_rating" class="flex items-center justify-center gap-4 mt-6">
+              <div class="flex text-yellow-400">
+                <UIcon v-for="i in 5" :key="i" name="i-lucide-star" class="size-6 fill-current" />
+              </div>
+              <span class="text-lg font-bold text-neutral-900">{{ b.review_rating }}.0 Rating</span>
+              <span class="text-neutral-500">({{ b.review_count }} Reviews)</span>
+            </div>
+          </div>
+
+          <div v-if="reviews.length > 0" class="grid md:grid-cols-2 lg:grid-cols-3 gap-8 justify-center">
+            <div v-for="review in reviews" :key="review.review_id" class="bg-white p-8 rounded-2xl shadow-sm">
+              <div class="flex items-center gap-4 mb-6">
+                <UAvatar 
+                  :src="review.ProfilePicture" 
+                  :alt="review.Name" 
+                  size="lg"
+                  class="bg-neutral-100"
+                />
+                <div>
+                  <div class="font-bold text-neutral-900">{{ review.Name }}</div>
+                  <div class="text-sm text-neutral-500">{{ review.published_at ? new Date(review.published_at).toLocaleDateString() : review.When }}</div>
+                </div>
+              </div>
+              <div class="flex text-yellow-400 mb-4">
+                <UIcon v-for="i in (review.Rating || 5)" :key="i" name="i-lucide-star" class="size-4 fill-current" />
+              </div>
+              <p class="text-neutral-700 leading-relaxed italic">
+                "{{ review.text_original || review.Description || review.text_translated }}"
+              </p>
+            </div>
+          </div>
+          <div v-else class="text-center py-12">
+            <p class="text-neutral-500 italic">No reviews available yet. Be our first 5-star customer!</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Opening Hours -->
+      <section class="py-24 bg-white border-y border-neutral-100">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="grid md:grid-cols-2 gap-16 items-center">
+            <div>
+              <h2 class="text-sm font-bold text-(--brand-ink) uppercase tracking-widest mb-4">Availability</h2>
+              <h3 class="text-3xl md:text-4xl font-bold mb-8">We are Open 24/7</h3>
+              <p class="text-lg text-neutral-600 mb-8 leading-relaxed">
+                Roofing issues don't follow a 9-to-5 schedule. That's why Solarguard Foam Systems is available 24 hours a day, 7 days a week to provide expert assistance when you need it most.
+              </p>
+              <div class="inline-flex items-center gap-3 bg-green-50 text-green-700 px-6 py-3 rounded-full font-bold">
+                <span class="relative flex h-3 w-3">
+                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                  <span class="relative inline-flex rounded-full h-3 w-3 bg-green-500"></span>
+                </span>
+                Open Now — Available 24 Hours
+              </div>
+            </div>
+            <div class="bg-neutral-900 rounded-3xl p-8 md:p-12 text-white shadow-2xl">
+              <div class="flex items-center gap-4 mb-10">
+                <UIcon name="i-lucide-calendar" class="size-8 text-(--brand)" />
+                <h4 class="text-xl font-bold">Service Hours</h4>
+              </div>
+              <div class="space-y-4">
+                <div v-for="(hours, day) in b?.open_hours" :key="day" 
+                  class="flex justify-between items-center py-3 border-b border-white/10"
+                  :class="today === day ? 'text-(--brand) font-bold' : ''"
+                >
+                  <span class="text-lg">{{ day }}</span>
+                  <span class="font-medium">{{ hours?.[0] || 'Open 24 hours' }}</span>
                 </div>
               </div>
             </div>
@@ -352,531 +568,337 @@ const handleImgError = (e: Event) => {
         </div>
       </section>
 
-      <!-- 3. Key Highlights -->
-      <section class="bg-slate-50 py-16">
-        <div class="container mx-auto px-4 sm:px-6">
-          <div class="grid grid-cols-2 md:grid-cols-4 gap-8">
-            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 text-center">
-              <UIcon name="i-lucide-award" class="size-8 text-amber-500 mb-3 mx-auto" />
-              <p class="text-2xl font-black text-slate-900">5.0</p>
-              <p class="text-xs font-bold text-slate-500 uppercase tracking-widest">Top Rated</p>
+      <!-- Location Section -->
+      <section id="location" class="py-24 bg-neutral-50 scroll-mt-24">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="grid md:grid-cols-2 gap-12">
+            <div class="order-2 md:order-1">
+              <div class="bg-white rounded-2xl p-8 shadow-sm h-full flex flex-col">
+                <h3 class="text-2xl font-bold mb-8">Find Us in Fresno</h3>
+                <div class="space-y-6 flex-grow">
+                  <div class="flex items-start gap-4">
+                    <div class="bg-(--brand-soft) p-3 rounded-xl mt-1">
+                      <UIcon name="i-lucide-map-pin" class="size-6 text-(--brand-ink)" />
+                    </div>
+                    <div>
+                      <div class="text-sm font-bold text-neutral-500 uppercase tracking-wider mb-1">Address</div>
+                      <address class="not-italic text-lg text-neutral-900 font-medium leading-relaxed">
+                        {{ b?.complete_address?.street }}<br />
+                        {{ b?.complete_address?.city }}, {{ b?.complete_address?.state }} {{ b?.complete_address?.postal_code }}
+                      </address>
+                    </div>
+                  </div>
+                  <div v-if="businessPhone" class="flex items-start gap-4">
+                    <div class="bg-(--brand-soft) p-3 rounded-xl mt-1">
+                      <UIcon name="i-lucide-phone" class="size-6 text-(--brand-ink)" />
+                    </div>
+                    <div>
+                      <div class="text-sm font-bold text-neutral-500 uppercase tracking-wider mb-1">Phone</div>
+                      <a :href="`tel:${formatPhoneNumber(businessPhone)}`" class="text-lg text-neutral-900 font-medium hover:text-(--brand) transition-colors">
+                        {{ businessPhone }}
+                      </a>
+                    </div>
+                  </div>
+                </div>
+                <div class="mt-10 pt-10 border-t border-neutral-100 grid grid-cols-2 gap-4">
+                  <UButton 
+                    :href="`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(b?.address || '2033 E Vermont Ave, Fresno, CA 93720')}`" 
+                    target="_blank"
+                    size="lg"
+                    class="bg-(--brand) hover:bg-(--brand-dark) justify-center"
+                  >
+                    Get Directions
+                  </UButton>
+                  <UButton 
+                    :href="b?.link || '#'" 
+                    target="_blank"
+                    variant="outline"
+                    size="lg"
+                    class="border-neutral-200 text-neutral-700 hover:bg-neutral-50 justify-center"
+                  >
+                    View on Maps
+                  </UButton>
+                </div>
+              </div>
             </div>
-            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 text-center">
-              <UIcon name="i-lucide-map-pin" class="size-8 text-amber-500 mb-3 mx-auto" />
-              <p class="text-2xl font-black text-slate-900">{{ city }}</p>
-              <p class="text-xs font-bold text-slate-500 uppercase tracking-widest">Local Service</p>
-            </div>
-            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 text-center">
-              <UIcon name="i-lucide-zap" class="size-8 text-amber-500 mb-3 mx-auto" />
-              <p class="text-2xl font-black text-slate-900">Energy Safe</p>
-              <p class="text-xs font-bold text-slate-500 uppercase tracking-widest">Efficient Foam</p>
-            </div>
-            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 text-center">
-              <UIcon name="i-lucide-check-circle" class="size-8 text-amber-500 mb-3 mx-auto" />
-              <p class="text-2xl font-black text-slate-900">Insured</p>
-              <p class="text-xs font-bold text-slate-500 uppercase tracking-widest">Pro Contractor</p>
+            <div class="order-1 md:order-2 h-96 md:h-auto min-h-[400px]">
+              <div class="w-full h-full rounded-2xl overflow-hidden shadow-sm border border-neutral-200 grayscale-[0.2] contrast-[1.1]">
+                <iframe 
+                  v-if="b?.latitude && (b?.longitude || b?.longtitude)"
+                  width="100%" 
+                  height="100%" 
+                  style="border:0" 
+                  loading="lazy" 
+                  allowfullscreen 
+                  referrerpolicy="no-referrer-when-downgrade"
+                  :src="`https://www.google.com/maps/embed/v1/place?key=&q=${encodeURIComponent(b?.address || 'Solarguard Foam Systems, Fresno, CA')}&center=${b.latitude},${b.longitude || b.longtitude}&zoom=14`"
+                ></iframe>
+                <div v-else class="w-full h-full bg-neutral-200 flex flex-col items-center justify-center text-neutral-500 p-8 text-center">
+                  <UIcon name="i-lucide-map" class="size-12 mb-4 opacity-50" />
+                  <p>Map view unavailable. Please use the address provided.</p>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- 4. About & Innovation -->
-      <section id="about" class="py-24 scroll-mt-24">
-        <div class="container mx-auto px-4 sm:px-6">
-          <div class="max-w-4xl mx-auto flex flex-col md:flex-row gap-16 items-start">
-            <div class="flex-1">
-              <h2 class="text-3xl sm:text-4xl font-black text-slate-900 mb-6 leading-tight">
-                The SolarGuard Standard: <br/>Innovation in Every Layer
-              </h2>
-              <div class="prose prose-slate text-lg leading-relaxed text-slate-600">
-                <p class="mb-6">
-                  At <strong>{{ businessName }}</strong>, we believe your roof is your first line of defense against the elements. Traditional roofing often leaves gaps for energy loss and leaks, but our advanced foam systems create a seamless, monolithic barrier that protects your property while significantly reducing energy costs.
-                </p>
-                <p>
-                  Based in <strong>{{ city }}</strong>, our team brings specialized expertise in spray foam technology to both residential and commercial structures. We are committed to sustainability, durability, and absolute customer satisfaction.
-                </p>
-              </div>
-              
-              <ul class="mt-10 grid sm:grid-cols-2 gap-4">
-                <li v-for="item in ['Seamless Protection', 'Energy Savings', 'Lightweight & Strong', 'UV Resistant', 'Fast Application', 'Eco-Friendly Materials']" 
-                    :key="item" class="flex items-center gap-3 text-slate-700 font-medium">
-                  <div class="size-5 bg-(--brand-soft) rounded-full flex items-center justify-center shrink-0">
-                    <UIcon name="i-lucide-check" class="size-3 text-(--brand-ink) stroke-[3]" />
+      <!-- FAQ Section -->
+      <section class="py-24 bg-white">
+        <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="text-center mb-16">
+            <h2 class="text-sm font-bold text-(--brand-ink) uppercase tracking-widest mb-4">FAQ</h2>
+            <h3 class="text-3xl md:text-4xl font-bold">Frequently Asked Questions</h3>
+          </div>
+          <UAccordion 
+            :items="faqs.map(f => ({ label: f.q, content: f.a }))" 
+            :ui="{ wrapper: 'divide-y divide-neutral-200', item: { padding: 'pb-6 pt-4' } }"
+          >
+            <template #default="{ item, open }">
+              <button class="flex items-center justify-between w-full py-4 text-left font-bold text-lg text-neutral-900 group">
+                <span>{{ item.label }}</span>
+                <UIcon :name="open ? 'i-lucide-minus' : 'i-lucide-plus'" class="size-5 text-(--brand) group-hover:scale-110 transition-transform" />
+              </button>
+            </template>
+            <template #item="{ item }">
+              <p class="text-neutral-600 leading-relaxed text-lg">
+                {{ item.content }}
+              </p>
+            </template>
+          </UAccordion>
+        </div>
+      </section>
+
+      <!-- Contact Section -->
+      <section id="contact" class="py-24 bg-neutral-900 scroll-mt-24 text-white overflow-hidden relative">
+        <!-- Abstract Decoration -->
+        <div class="absolute top-0 right-0 -translate-y-1/2 translate-x-1/2 w-96 h-96 bg-(--brand) rounded-full blur-[120px] opacity-20 pointer-events-none"></div>
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+          <div class="grid lg:grid-cols-2 gap-16 items-start">
+            <div>
+              <h2 class="text-sm font-bold text-(--brand) uppercase tracking-widest mb-4">Contact Us</h2>
+              <h3 class="text-4xl md:text-5xl font-bold mb-8 leading-tight">Ready to Protect Your Roof?</h3>
+              <p class="text-xl text-neutral-400 mb-12 leading-relaxed">
+                Whether you have an emergency leak or want to upgrade to a seamless foam system, our team is standing by 24/7.
+              </p>
+
+              <div class="space-y-8">
+                <div class="flex items-center gap-6 group">
+                  <div class="size-14 bg-white/5 rounded-2xl flex items-center justify-center group-hover:bg-(--brand) transition-colors">
+                    <UIcon name="i-lucide-phone" class="size-7 text-(--brand) group-hover:text-white" />
                   </div>
-                  {{ item }}
-                </li>
-              </ul>
-            </div>
-            
-            <div class="w-full md:w-80 shrink-0 bg-slate-900 text-white rounded-3xl p-8 shadow-xl">
-              <h3 class="text-xl font-bold mb-6">Expert Service</h3>
-              <div class="space-y-6">
-                <div v-if="fullAddress" class="flex gap-4">
-                  <UIcon name="i-lucide-map-pin" class="size-6 text-amber-400 shrink-0" />
-                  <p class="text-sm opacity-90">{{ fullAddress }}</p>
-                </div>
-                <div v-if="phoneRaw" class="flex gap-4">
-                  <UIcon name="i-lucide-phone" class="size-6 text-amber-400 shrink-0" />
-                  <p class="text-sm font-bold">{{ phoneRaw }}</p>
-                </div>
-                <div v-if="isMounted && openingHours" class="flex gap-4">
-                  <UIcon name="i-lucide-clock" class="size-6 text-amber-400 shrink-0" />
                   <div>
-                    <p class="text-sm font-bold">24/7 Availability</p>
-                    <p class="text-xs opacity-70">Ready when you need us</p>
+                    <div class="text-sm font-bold text-neutral-500 uppercase tracking-widest mb-1">Call Us 24/7</div>
+                    <a :href="`tel:${formatPhoneNumber(businessPhone)}`" class="text-2xl font-bold hover:text-(--brand) transition-colors">
+                      {{ businessPhone }}
+                    </a>
+                  </div>
+                </div>
+                <div class="flex items-center gap-6 group">
+                  <div class="size-14 bg-white/5 rounded-2xl flex items-center justify-center group-hover:bg-(--brand) transition-colors">
+                    <UIcon name="i-lucide-mail" class="size-7 text-(--brand) group-hover:text-white" />
+                  </div>
+                  <div>
+                    <div class="text-sm font-bold text-neutral-500 uppercase tracking-widest mb-1">Email Us</div>
+                    <a :href="`mailto:${businessEmail || 'info@solarguardfoam.com'}`" class="text-2xl font-bold hover:text-(--brand) transition-colors">
+                      {{ businessEmail || 'info@solarguardfoam.com' }}
+                    </a>
                   </div>
                 </div>
               </div>
-              <div class="mt-10 pt-10 border-t border-white/10">
-                <UButton block color="white" variant="solid" size="xl" class="text-slate-900 font-bold rounded-xl" href="#contact">
-                  Start Your Project
+            </div>
+
+            <div class="bg-white rounded-3xl p-8 md:p-12 text-neutral-900 shadow-2xl">
+              <div v-if="formStatus === 'success'" class="text-center py-12">
+                <div class="size-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                  <UIcon name="i-lucide-check" class="size-10 text-green-600" />
+                </div>
+                <h4 class="text-2xl font-bold mb-4">Request Prepared</h4>
+                <p class="text-neutral-600 mb-8 leading-relaxed">
+                  Your email application should have opened. If it did not, please contact us directly at <span class="font-bold">{{ businessEmail || businessPhone }}</span>.
+                </p>
+                <UButton size="lg" @click="formStatus = 'idle'" class="bg-neutral-900 text-white hover:bg-neutral-800">
+                  Send Another Message
                 </UButton>
               </div>
-            </div>
-          </div>
-        </div>
-      </section>
 
-      <!-- 5. Services -->
-      <section id="services" class="py-24 bg-slate-900 text-white overflow-hidden scroll-mt-24">
-        <div class="container mx-auto px-4 sm:px-6 relative">
-          <div class="max-w-2xl mb-16">
-            <h2 class="text-3xl sm:text-5xl font-black mb-6">Our Core Services</h2>
-            <p class="text-lg text-slate-400">Comprehensive roofing solutions designed for the Central Valley climate.</p>
-          </div>
-          
-          <div class="grid md:grid-cols-3 gap-8">
-            <div class="group p-8 bg-slate-800/50 rounded-3xl border border-slate-700 hover:border-amber-500/50 transition-all duration-300">
-              <div class="size-16 bg-amber-500 rounded-2xl flex items-center justify-center mb-8 shadow-lg shadow-amber-500/20">
-                <UIcon name="i-lucide-layers" class="size-8 text-white" />
-              </div>
-              <h3 class="text-2xl font-bold mb-4">Spray Foam Roofing</h3>
-              <p class="text-slate-400 leading-relaxed mb-6">Polyurethane foam (SPF) provides a seamless insulation and waterproofing layer that adapts to any shape or size.</p>
-              <ul class="space-y-2 text-sm text-slate-300">
-                <li class="flex items-center gap-2"><UIcon name="i-lucide-circle-check" class="size-4 text-amber-500" /> Self-flashing</li>
-                <li class="flex items-center gap-2"><UIcon name="i-lucide-circle-check" class="size-4 text-amber-500" /> R-Value insulation</li>
-                <li class="flex items-center gap-2"><UIcon name="i-lucide-circle-check" class="size-4 text-amber-500" /> Extreme weather resistance</li>
-              </ul>
-            </div>
-
-            <div class="group p-8 bg-slate-800/50 rounded-3xl border border-slate-700 hover:border-amber-500/50 transition-all duration-300">
-              <div class="size-16 bg-amber-500 rounded-2xl flex items-center justify-center mb-8 shadow-lg shadow-amber-500/20">
-                <UIcon name="i-lucide-building" class="size-8 text-white" />
-              </div>
-              <h3 class="text-2xl font-bold mb-4">Commercial Systems</h3>
-              <p class="text-slate-400 leading-relaxed mb-6">Custom engineering for large-scale facilities, warehouses, and flat-roof buildings requiring long-term reliability.</p>
-              <ul class="space-y-2 text-sm text-slate-300">
-                <li class="flex items-center gap-2"><UIcon name="i-lucide-circle-check" class="size-4 text-amber-500" /> Industrial grade coatings</li>
-                <li class="flex items-center gap-2"><UIcon name="i-lucide-circle-check" class="size-4 text-amber-500" /> Maintenance programs</li>
-                <li class="flex items-center gap-2"><UIcon name="i-lucide-circle-check" class="size-4 text-amber-500" /> Energy audits</li>
-              </ul>
-            </div>
-
-            <div class="group p-8 bg-slate-800/50 rounded-3xl border border-slate-700 hover:border-amber-500/50 transition-all duration-300">
-              <div class="size-16 bg-amber-500 rounded-2xl flex items-center justify-center mb-8 shadow-lg shadow-amber-500/20">
-                <UIcon name="i-lucide-home" class="size-8 text-white" />
-              </div>
-              <h3 class="text-2xl font-bold mb-4">Residential Solutions</h3>
-              <p class="text-slate-400 leading-relaxed mb-6">Expert application for modern homes, focusing on aesthetics, protection, and cooling cost reduction.</p>
-              <ul class="space-y-2 text-sm text-slate-300">
-                <li class="flex items-center gap-2"><UIcon name="i-lucide-circle-check" class="size-4 text-amber-500" /> Quiet home insulation</li>
-                <li class="flex items-center gap-2"><UIcon name="i-lucide-circle-check" class="size-4 text-amber-500" /> Lifetime durability</li>
-                <li class="flex items-center gap-2"><UIcon name="i-lucide-circle-check" class="size-4 text-amber-500" /> Increased property value</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 6. Gallery (Only if thumbnail exists, using as a placeholder visual block) -->
-      <section v-if="b?.thumbnail" id="gallery" class="py-24 bg-white scroll-mt-24">
-        <div class="container mx-auto px-4 sm:px-6">
-          <div class="text-center max-w-2xl mx-auto mb-16">
-            <h2 class="text-3xl sm:text-4xl font-black text-slate-900 mb-4">Project Gallery</h2>
-            <p class="text-slate-600">Visual evidence of our commitment to excellence in roofing systems.</p>
-          </div>
-          
-          <div class="grid grid-cols-2 md:grid-cols-3 gap-4 lg:gap-8">
-            <div class="aspect-square bg-slate-100 rounded-2xl overflow-hidden shadow-sm group">
-              <img :src="b.thumbnail" :alt="`Roofing work by ${businessName}`" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" @error="handleImgError" referrerpolicy="no-referrer" />
-            </div>
-            <!-- Representative placeholder images to fill out the gallery if data is missing -->
-            <div class="aspect-square bg-slate-100 rounded-2xl overflow-hidden shadow-sm group">
-              <img src="https://images.unsplash.com/photo-1540230110864-0ef90184450c?auto=format&fit=crop&q=80&w=600" alt="Roof construction example" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-            </div>
-            <div class="aspect-square bg-slate-100 rounded-2xl overflow-hidden shadow-sm group">
-              <img src="https://images.unsplash.com/photo-1517581177682-a085bb7ffb15?auto=format&fit=crop&q=80&w=600" alt="Solar roof detail" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-            </div>
-          </div>
-          <div class="mt-12 text-center">
-            <p class="text-sm text-slate-400 italic">Illustrative examples of our professional roofing standards.</p>
-          </div>
-        </div>
-      </section>
-
-      <!-- 9. Reviews Section -->
-      <section v-if="allReviews.length > 0" id="reviews" class="py-24 bg-slate-50 scroll-mt-24">
-        <div class="container mx-auto px-4 sm:px-6">
-          <div class="flex flex-col md:flex-row items-end justify-between gap-8 mb-16">
-            <div class="max-w-2xl">
-              <h2 class="text-3xl sm:text-4xl font-black text-slate-900 mb-4">Customer Trust</h2>
-              <p class="text-lg text-slate-600">We take pride in every project. See what our clients have to say about their experience with Solarguard Foam Systems.</p>
-            </div>
-            <div class="bg-white px-6 py-4 rounded-2xl shadow-sm border border-slate-100 flex items-center gap-4">
-              <div class="text-right">
-                <p class="text-2xl font-black text-slate-900 leading-none">{{ rating }}</p>
-                <p class="text-xs font-bold text-slate-500 uppercase tracking-widest">Average Rating</p>
-              </div>
-              <div class="w-px h-10 bg-slate-100"></div>
-              <div class="flex gap-0.5">
-                <UIcon v-for="i in 5" :key="i" name="i-lucide-star" class="size-5 text-amber-400 fill-amber-400" />
-              </div>
-            </div>
-          </div>
-
-          <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-            <div v-for="review in allReviews" :key="review.review_id" class="bg-white p-8 rounded-3xl shadow-sm border border-slate-100 flex flex-col">
-              <div class="flex items-center gap-4 mb-6">
-                <UAvatar :src="review.ProfilePicture" :alt="review.Name" size="lg" />
-                <div>
-                  <p class="font-bold text-slate-900">{{ review.Name }}</p>
-                  <p class="text-xs text-slate-400 uppercase tracking-widest font-bold">{{ review.When || 'Recently' }}</p>
-                </div>
-              </div>
-              <div class="flex gap-0.5 mb-4">
-                <UIcon v-for="i in 5" :key="i" name="i-lucide-star" 
-                       :class="['size-4', i <= (review.rating_float || review.Rating) ? 'text-amber-400 fill-amber-400' : 'text-slate-200']" />
-              </div>
-              <p class="text-slate-600 leading-relaxed mb-6 italic">"{{ review.text_original || review.Description }}"</p>
-              <div class="mt-auto pt-6 border-t border-slate-50">
-                <p class="text-xs font-bold text-slate-400 flex items-center gap-2">
-                  <UIcon name="i-lucide-verified" class="size-3" /> Verified Review via Google
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 10. Opening Hours & Location -->
-      <section class="py-24 bg-white scroll-mt-24">
-        <div class="container mx-auto px-4 sm:px-6 grid lg:grid-cols-2 gap-16">
-          <!-- Hours -->
-          <div>
-            <h2 class="text-3xl font-black text-slate-900 mb-8">Service Hours</h2>
-            <div class="bg-slate-50 rounded-3xl p-8 border border-slate-100">
-              <div class="flex items-center gap-4 mb-8">
-                <div class="size-12 bg-amber-500 rounded-full flex items-center justify-center text-white shrink-0">
-                  <UIcon name="i-lucide-clock" class="size-6" />
-                </div>
-                <div>
-                  <p class="font-bold text-slate-900">Always On Call</p>
-                  <p class="text-sm text-slate-500">Roofing issues don't wait for business hours. Neither do we.</p>
-                </div>
-              </div>
-              
-              <div class="space-y-4">
-                <div v-for="(hours, day) in openingHours" :key="day" 
-                     class="flex justify-between items-center py-3 border-b border-slate-200 last:border-0"
-                     :class="{'bg-amber-100/50 -mx-4 px-4 rounded-lg border-b-0': day === today}">
-                  <span class="font-bold text-slate-700">{{ day }}</span>
-                  <div class="text-right">
-                    <span v-for="range in hours" :key="range" class="text-sm font-black text-slate-900 block">
-                      {{ range }}
-                    </span>
-                    <span v-if="day === today" class="text-[10px] uppercase font-black text-amber-700 tracking-wider">Today</span>
+              <form v-else @submit.prevent="submitForm" class="space-y-6">
+                <div class="grid sm:grid-cols-2 gap-6">
+                  <div class="space-y-2">
+                    <label for="name" class="text-sm font-bold text-neutral-700">Full Name *</label>
+                    <input 
+                      id="name" 
+                      v-model="formData.name" 
+                      type="text" 
+                      required 
+                      maxlength="100"
+                      placeholder="John Doe"
+                      class="w-full bg-neutral-50 border border-neutral-200 rounded-xl px-4 py-3 focus:outline-hidden focus:ring-2 focus:ring-(--brand) focus:border-transparent transition-all"
+                    />
+                  </div>
+                  <div class="space-y-2">
+                    <label for="email" class="text-sm font-bold text-neutral-700">Email Address *</label>
+                    <input 
+                      id="email" 
+                      v-model="formData.email" 
+                      type="email" 
+                      required 
+                      maxlength="254"
+                      placeholder="john@example.com"
+                      class="w-full bg-neutral-50 border border-neutral-200 rounded-xl px-4 py-3 focus:outline-hidden focus:ring-2 focus:ring-(--brand) focus:border-transparent transition-all"
+                    />
                   </div>
                 </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Location Map -->
-          <div id="location" class="flex flex-col scroll-mt-24">
-            <h2 class="text-3xl font-black text-slate-900 mb-8">Service Location</h2>
-            <div class="flex-grow bg-slate-100 rounded-3xl overflow-hidden shadow-inner border border-slate-200 relative min-h-[400px]">
-              <iframe 
-                v-if="b?.latitude && (b?.longitude || b?.longtitude)"
-                class="w-full h-full"
-                loading="lazy"
-                allowfullscreen
-                referrerpolicy="no-referrer-when-downgrade"
-                :src="`https://www.google.com/maps/embed/v1/place?key=REPLACE_WITH_VALID_KEY_OR_USE_SEARCH&q=${encodeURIComponent(fullAddress || 'Solarguard Foam Systems Fresno')}`"
-              ></iframe>
-              <div v-else class="w-full h-full flex flex-col items-center justify-center p-12 text-center">
-                <UIcon name="i-lucide-map" class="size-16 text-slate-300 mb-4" />
-                <p class="text-slate-500 font-medium">Serving the greater Fresno area and surrounding Central Valley communities.</p>
-              </div>
-            </div>
-            <div class="mt-6 flex flex-wrap gap-4">
-              <UButton v-if="fullAddress" :to="`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(fullAddress)}`" target="_blank" size="lg" color="amber" class="rounded-xl">
-                Get Directions
-              </UButton>
-              <UButton v-if="phoneRaw" :to="`tel:${phoneFormatted}`" size="lg" variant="outline" class="rounded-xl">
-                Call Our Office
-              </UButton>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 12. FAQ Section -->
-      <section class="py-24 bg-slate-50">
-        <div class="container mx-auto px-4 sm:px-6 max-w-3xl">
-          <h2 class="text-3xl font-black text-slate-900 mb-12 text-center">Common Questions</h2>
-          <div class="space-y-4">
-            <details class="group bg-white p-6 rounded-2xl shadow-sm border border-slate-100 cursor-pointer">
-              <summary class="list-none flex justify-between items-center font-bold text-lg text-slate-900">
-                What are the benefits of spray foam roofing?
-                <UIcon name="i-lucide-chevron-down" class="size-5 transition-transform group-open:rotate-180" />
-              </summary>
-              <div class="mt-4 text-slate-600 leading-relaxed">
-                Spray polyurethane foam (SPF) provides a seamless, monolithic layer that eliminates common leak points. It has an incredibly high R-value, meaning it significantly reduces heat transfer, lowering your AC costs in the hot Fresno summers.
-              </div>
-            </details>
-            <details class="group bg-white p-6 rounded-2xl shadow-sm border border-slate-100 cursor-pointer">
-              <summary class="list-none flex justify-between items-center font-bold text-lg text-slate-900">
-                How long does a foam roof last?
-                <UIcon name="i-lucide-chevron-down" class="size-5 transition-transform group-open:rotate-180" />
-              </summary>
-              <div class="mt-4 text-slate-600 leading-relaxed">
-                With proper maintenance and recoating every 10-20 years, an SPF roof can essentially last the lifetime of the building. It is one of the most durable roofing systems available.
-              </div>
-            </details>
-            <details class="group bg-white p-6 rounded-2xl shadow-sm border border-slate-100 cursor-pointer">
-              <summary class="list-none flex justify-between items-center font-bold text-lg text-slate-900">
-                Is your service available 24/7?
-                <UIcon name="i-lucide-chevron-down" class="size-5 transition-transform group-open:rotate-180" />
-              </summary>
-              <div class="mt-4 text-slate-600 leading-relaxed">
-                Yes, according to our operational standards, we are open 24 hours a day, 7 days a week to handle emergencies and urgent roofing requirements in the Fresno area.
-              </div>
-            </details>
-            <details class="group bg-white p-6 rounded-2xl shadow-sm border border-slate-100 cursor-pointer">
-              <summary class="list-none flex justify-between items-center font-bold text-lg text-slate-900">
-                Where are you located?
-                <UIcon name="i-lucide-chevron-down" class="size-5 transition-transform group-open:rotate-180" />
-              </summary>
-              <div class="mt-4 text-slate-600 leading-relaxed">
-                We are located at {{ fullAddress || city }}. We primarily serve Fresno and the surrounding Central Valley region.
-              </div>
-            </details>
-          </div>
-        </div>
-      </section>
-
-      <!-- 13. Contact Section -->
-      <section id="contact" class="py-24 bg-white scroll-mt-24">
-        <div class="container mx-auto px-4 sm:px-6">
-          <div class="bg-slate-900 rounded-[3rem] overflow-hidden shadow-2xl">
-            <div class="grid lg:grid-cols-2">
-              <div class="p-12 lg:p-20 text-white">
-                <h2 class="text-3xl sm:text-5xl font-black mb-8">Ready to Protect Your Asset?</h2>
-                <p class="text-lg text-slate-400 mb-12">Submit your details below for a professional consultation and free estimate. Our team is ready to provide you with the best roofing technology available.</p>
-                
-                <div class="space-y-8">
-                  <div class="flex items-center gap-6">
-                    <div class="size-14 bg-amber-500 rounded-2xl flex items-center justify-center shrink-0">
-                      <UIcon name="i-lucide-phone" class="size-7 text-white" />
-                    </div>
-                    <div>
-                      <p class="text-sm font-bold text-slate-400 uppercase tracking-widest mb-1">Call Us 24/7</p>
-                      <p class="text-xl font-black">{{ phoneRaw }}</p>
-                    </div>
-                  </div>
-                  <div v-if="fullAddress" class="flex items-center gap-6">
-                    <div class="size-14 bg-slate-800 rounded-2xl flex items-center justify-center shrink-0">
-                      <UIcon name="i-lucide-map-pin" class="size-7 text-amber-500" />
-                    </div>
-                    <div>
-                      <p class="text-sm font-bold text-slate-400 uppercase tracking-widest mb-1">Our Location</p>
-                      <p class="text-lg">{{ fullAddress }}</p>
-                    </div>
-                  </div>
+                <div class="space-y-2">
+                  <label for="phone" class="text-sm font-bold text-neutral-700">Phone Number (Optional)</label>
+                  <input 
+                    id="phone" 
+                    v-model="formData.phone" 
+                    type="tel" 
+                    maxlength="30"
+                    placeholder="(555) 000-0000"
+                    class="w-full bg-neutral-50 border border-neutral-200 rounded-xl px-4 py-3 focus:outline-hidden focus:ring-2 focus:ring-(--brand) focus:border-transparent transition-all"
+                  />
                 </div>
-              </div>
+                <div class="space-y-2">
+                  <label for="message" class="text-sm font-bold text-neutral-700">Message *</label>
+                  <textarea 
+                    id="message" 
+                    v-model="formData.message" 
+                    required 
+                    rows="4" 
+                    maxlength="2000"
+                    placeholder="Tell us about your roofing project..."
+                    class="w-full bg-neutral-50 border border-neutral-200 rounded-xl px-4 py-3 focus:outline-hidden focus:ring-2 focus:ring-(--brand) focus:border-transparent transition-all resize-none"
+                  ></textarea>
+                </div>
 
-              <div class="bg-white p-12 lg:p-20">
-                <form @submit.prevent="handleContactSubmit" class="space-y-6">
-                  <!-- Honeypot -->
-                  <div class="hidden" aria-hidden="true">
-                    <input type="text" v-model="form.website" tabindex="-1" autocomplete="off" />
-                  </div>
-                  
-                  <div class="grid sm:grid-cols-2 gap-6">
-                    <div class="flex flex-col gap-2">
-                      <label for="name" class="text-sm font-bold text-slate-700">Full Name *</label>
-                      <input id="name" type="text" v-model="form.name" required maxlength="100" 
-                             class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent transition-all"
-                             placeholder="John Doe" />
-                    </div>
-                    <div class="flex flex-col gap-2">
-                      <label for="email" class="text-sm font-bold text-slate-700">Email Address *</label>
-                      <input id="email" type="email" v-model="form.email" required maxlength="254"
-                             class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent transition-all"
-                             placeholder="john@example.com" />
-                    </div>
-                  </div>
+                <!-- Honeypot -->
+                <input type="text" v-model="formData.website" class="hidden" tabindex="-1" autocomplete="off" aria-hidden="true" />
 
-                  <div class="flex flex-col gap-2">
-                    <label for="tel" class="text-sm font-bold text-slate-700">Phone Number</label>
-                    <input id="tel" type="tel" v-model="form.phone" maxlength="30"
-                           class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent transition-all"
-                           placeholder="(555) 000-0000" />
-                  </div>
-
-                  <div class="flex flex-col gap-2">
-                    <label for="message" class="text-sm font-bold text-slate-700">Message *</label>
-                    <textarea id="message" v-model="form.message" required rows="4" maxlength="2000"
-                              class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent transition-all resize-none"
-                              placeholder="Tell us about your roofing project..."></textarea>
-                  </div>
-
-                  <div class="flex flex-col gap-4">
-                    <UButton type="submit" block size="xl" color="amber" class="rounded-xl py-4 font-bold" :loading="formStatus === 'sending'">
-                      Send Enquiry
-                    </UButton>
-                    <p class="text-[11px] text-slate-400 text-center leading-relaxed">
-                      This form opens your email app with your message ready to send.
-                    </p>
-                  </div>
-
-                  <div v-if="formStatus !== 'idle'" aria-live="polite" class="mt-4 text-center">
-                    <p v-if="formStatus === 'success'" class="text-green-600 font-bold flex items-center justify-center gap-2">
-                      <UIcon name="i-lucide-check-circle" /> {{ formMessage }}
-                    </p>
-                    <p v-if="formStatus === 'error'" class="text-red-600 font-bold flex items-center justify-center gap-2">
-                      <UIcon name="i-lucide-alert-circle" /> {{ formMessage }}
-                    </p>
-                  </div>
-                </form>
-              </div>
+                <div class="pt-4">
+                  <UButton 
+                    type="submit" 
+                    size="xl" 
+                    block
+                    :loading="formStatus === 'sending'"
+                    class="bg-(--brand) hover:bg-(--brand-dark) text-white font-bold py-4 rounded-xl"
+                  >
+                    Open Email Application
+                  </UButton>
+                  <p class="text-[11px] text-neutral-400 mt-4 text-center">
+                    This form opens your email app with your message ready to send.
+                  </p>
+                </div>
+              </form>
             </div>
           </div>
         </div>
       </section>
     </main>
 
-    <!-- 14. Footer -->
-    <footer class="bg-slate-50 pt-20 pb-10 border-t border-slate-200">
-      <div class="container mx-auto px-4 sm:px-6">
-        <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-12 mb-16">
-          <div class="lg:col-span-1">
-            <a href="#" class="flex items-center gap-2 mb-6">
-              <div class="size-8 bg-(--brand) rounded flex items-center justify-center text-white">
-                <UIcon name="i-lucide-shield-check" class="size-5" />
+    <!-- Footer -->
+    <footer class="bg-neutral-50 py-16 border-t border-neutral-200">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid md:grid-cols-4 gap-12 mb-12">
+          <div class="col-span-1 md:col-span-2">
+            <div class="flex items-center gap-2 mb-6">
+              <div class="bg-(--brand) p-1.5 rounded-lg">
+                <UIcon name="i-lucide-shield-check" class="size-6 text-white" aria-hidden="true" />
               </div>
-              <span class="font-bold text-lg">{{ businessName }}</span>
-            </a>
-            <p class="text-slate-500 text-sm leading-relaxed mb-6">
-              Leading the way in energy-efficient spray foam roofing systems in {{ city }}. Built for durability, engineered for efficiency.
-            </p>
-            <div class="flex gap-4">
-              <UButton v-if="b?.link" :to="b.link" target="_blank" icon="i-lucide-map" variant="ghost" color="slate" size="sm" />
+              <span class="font-bold text-xl text-neutral-900">{{ businessName }}</span>
             </div>
+            <p class="text-neutral-500 max-w-sm leading-relaxed">
+              Professional roofing contractor specializing in high-performance spray foam systems in Fresno, California. Available 24/7 for all your roofing needs.
+            </p>
           </div>
-
           <div>
-            <h4 class="font-bold text-slate-900 mb-6 uppercase tracking-widest text-xs">Quick Links</h4>
+            <h5 class="font-bold text-neutral-900 uppercase tracking-widest text-sm mb-6">Quick Links</h5>
             <ul class="space-y-4">
               <li v-for="link in navLinks" :key="link.href">
-                <a :href="link.href" class="text-sm text-slate-500 hover:text-(--brand-ink) transition-colors">{{ link.label }}</a>
+                <a :href="link.href" @click.prevent="scrollTo(link.href.substring(1))" class="text-neutral-500 hover:text-(--brand) transition-colors">{{ link.label }}</a>
               </li>
             </ul>
           </div>
-
           <div>
-            <h4 class="font-bold text-slate-900 mb-6 uppercase tracking-widest text-xs">Contact Information</h4>
-            <ul class="space-y-4 text-sm text-slate-500">
-              <li v-if="fullAddress" class="flex gap-3">
-                <UIcon name="i-lucide-map-pin" class="size-5 text-amber-500 shrink-0" />
-                <span>{{ fullAddress }}</span>
+            <h5 class="font-bold text-neutral-900 uppercase tracking-widest text-sm mb-6">Connect</h5>
+            <ul class="space-y-4">
+              <li v-if="businessPhone">
+                <a :href="`tel:${formatPhoneNumber(businessPhone)}`" class="flex items-center gap-2 text-neutral-500 hover:text-(--brand)">
+                  <UIcon name="i-lucide-phone" class="size-4" />
+                  {{ businessPhone }}
+                </a>
               </li>
-              <li v-if="phoneRaw" class="flex gap-3">
-                <UIcon name="i-lucide-phone" class="size-5 text-amber-500 shrink-0" />
-                <a :href="`tel:${phoneFormatted}`" class="hover:text-slate-900 transition-colors font-bold">{{ phoneRaw }}</a>
+              <li>
+                <div class="flex items-start gap-2 text-neutral-500">
+                  <UIcon name="i-lucide-map-pin" class="size-4 mt-1 shrink-0" />
+                  <span>{{ b?.address }}</span>
+                </div>
+              </li>
+              <li v-if="b?.link">
+                <a :href="b.link" target="_blank" class="flex items-center gap-2 text-neutral-500 hover:text-(--brand)">
+                  <UIcon name="i-lucide-external-link" class="size-4" />
+                  View on Google Maps
+                </a>
               </li>
             </ul>
-          </div>
-
-          <div>
-            <h4 class="font-bold text-slate-900 mb-6 uppercase tracking-widest text-xs">Status</h4>
-            <div class="bg-white p-4 rounded-xl border border-slate-200">
-              <p class="text-sm font-bold text-green-600 flex items-center gap-2 mb-2">
-                <span class="size-2 bg-green-500 rounded-full animate-pulse"></span> Open 24/7
-              </p>
-              <p class="text-[11px] text-slate-400">Available for all emergency roofing repairs and foam system consultations.</p>
-            </div>
           </div>
         </div>
-
-        <div class="pt-8 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-6">
-          <p class="text-xs text-slate-400">
-            &copy; {{ new Date().getFullYear() }} {{ businessName }}. All rights reserved.
+        <div class="pt-8 border-t border-neutral-200 flex flex-col md:flex-row justify-between items-center gap-6">
+          <p class="text-neutral-400 text-sm">
+            © {{ currentYear }} {{ businessName }}. All rights reserved.
           </p>
-          <div class="flex items-center gap-6 text-[10px] text-slate-400 uppercase tracking-widest font-bold">
-            <span v-if="b?.plus_code">{{ b.plus_code }}</span>
+          <div class="flex gap-6">
+            <span class="text-neutral-400 text-xs uppercase tracking-widest">Fresno, California</span>
+            <span class="text-neutral-400 text-xs uppercase tracking-widest">Open 24/7</span>
           </div>
         </div>
       </div>
     </footer>
 
-    <!-- Mobile Sticky Action Bar -->
-    <div v-if="phoneRaw" class="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-t border-slate-100 p-4 pb-[env(safe-area-inset-bottom,16px)] flex gap-4 shadow-2xl">
-      <UButton :to="`tel:${phoneFormatted}`" block size="xl" color="amber" class="rounded-xl font-bold flex-1">
-        <template #leading>
-          <UIcon name="i-lucide-phone" />
-        </template>
-        Call Now
-      </UButton>
-      <UButton v-if="fullAddress" :to="`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(fullAddress)}`" target="_blank" block size="xl" variant="outline" class="rounded-xl flex-1">
-        <template #leading>
-          <UIcon name="i-lucide-map-pin" />
-        </template>
-        Directions
-      </UButton>
+    <!-- Mobile Sticky Bar -->
+    <div class="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-neutral-100 shadow-2xl px-4 py-3 pb-[env(safe-area-inset-bottom)]">
+      <div class="grid grid-cols-2 gap-4">
+        <UButton 
+          v-if="businessPhone"
+          :href="`tel:${formatPhoneNumber(businessPhone)}`"
+          size="lg"
+          class="bg-(--brand) hover:bg-(--brand-dark) justify-center font-bold"
+        >
+          <UIcon name="i-lucide-phone" class="mr-2" />
+          Call Now
+        </UButton>
+        <UButton 
+          :href="`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(b?.address || '2033 E Vermont Ave, Fresno, CA 93720')}`"
+          target="_blank"
+          variant="outline"
+          size="lg"
+          class="border-neutral-200 text-neutral-700 hover:bg-neutral-50 justify-center font-bold"
+        >
+          <UIcon name="i-lucide-navigation" class="mr-2" />
+          Directions
+        </UButton>
+      </div>
     </div>
-
   </div>
 </template>
 
 <style>
-/* Custom Brand Colors - Ensuring Contrast */
-:root {
-  --brand: #f59e0b;
-  --brand-dark: #d97706;
-  --brand-soft: #fef3c7;
-  --brand-ink: #92400e;
+/* Smooth scroll with offset for sticky header */
+html {
+  scroll-behavior: smooth;
 }
 
-/* Subtle entrance animation */
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
   }
 }
 
-.animate-fade-in-up {
-  animation: fadeInUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-/* Typography Enhancements */
-h1, h2, h3, h4 {
-  text-wrap: balance;
-}
-
-p {
-  text-wrap: pretty;
-}
-
-/* Scroll margin for fixed header */
-.scroll-mt-24 {
-  scroll-margin-top: 6rem;
-}
+/* Ensure brand color utilities work correctly with standard Tailwind 4 syntax */
+.bg-brand { background-color: var(--brand); }
+.text-brand { color: var(--brand); }
+.bg-brand-soft { background-color: var(--brand-soft); }
+.text-brand-ink { color: var(--brand-ink); }
 </style>
-</template>
